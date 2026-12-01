@@ -22,11 +22,12 @@ var echo = test ? IPAddress.Loopback : IPAddress.Parse(cfg.EchoIp);
 using var mutex = new Mutex(true, test ? "AlexaMonitores.Teste" : "AlexaMonitores", out bool first);
 if (!first) return;
 
+// Portas abaixo de 49152: acima disso o Windows (Hyper-V/WinNAT) reserva faixas sorteadas a cada boot.
 // Série e porta fixas: o Echo reconhece o aparelho já cadastrado.
 var plugs = new[]
 {
-    new Plug(cfg.Nome, cfg.Serie + "1", 49877),           // ligar / desligar = os dois modos
-    new Plug(cfg.NomeAlternar, cfg.Serie + "2", 49878),   // ligar = troca; fica sempre "desligada"
+    new Plug(cfg.Nome, cfg.Serie + "1", 38877),           // ligar / desligar = os dois modos
+    new Plug(cfg.NomeAlternar, cfg.Serie + "2", 38878),   // ligar = troca; fica sempre "desligada"
 };
 
 string fake = "desligar";
@@ -78,6 +79,7 @@ void Work()
 // ---------- Rede ----------
 CancellationTokenSource? net = null;
 IPAddress? ip = null;
+string lastErr = "";
 var opened = DateTime.MinValue;
 while (true)
 {
@@ -135,7 +137,7 @@ IPAddress? LocalIp()
 // Qualquer falha de rede derruba o conjunto; o laço principal reabre em até 5 s.
 async Task Guard(Func<Task> f, CancellationTokenSource c)
 {
-    try { await Task.Run(f); } catch (OperationCanceledException) { } catch (Exception e) { Log("rede: " + e.Message); }
+    try { await Task.Run(f); } catch (OperationCanceledException) { } catch (Exception e) { if (lastErr != e.Message) Log("rede: " + (lastErr = e.Message)); }   // não repete a cada 5 s
     c.Cancel();
 }
 

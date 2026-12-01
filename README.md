@@ -43,14 +43,15 @@ Só lê, não troca nada:
 .\publish\AlexaMonitores.exe listar | Out-Host
 ```
 
-Anote, para cada tela, o código da entrada **deste PC** (a atual) e o da entrada do **outro PC**.
+O começo de cada linha é o identificador da tela (modelo e conector, como `ABC1234/UID256`). Ele não muda quando o Windows
+renumera as telas; se você trocar o cabo de conector, rode de novo. Anote, para cada tela, o identificador, o código da entrada **deste PC** (a atual) e o da entrada do **outro PC**.
 
 ### 3. Testar a ida e a volta
 
 Com o outro PC **ligado**, teste um monitor por vez. Ele vai para a outra entrada e volta sozinho em 15 segundos:
 
 ```powershell
-.\publish\AlexaMonitores.exe testar \\.\DISPLAY1 17 | Out-Host
+.\publish\AlexaMonitores.exe testar MODELO/UID 17 | Out-Host
 ```
 
 Se disser **NÃO VOLTOU**, use o botão do monitor e deixe-o de fora: alguns param de ouvir este PC quando saem dele.
@@ -102,7 +103,7 @@ powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1
 
 O protocolo WeMo **não tem senha**. Estas são as travas que compensam isso:
 
-- **Firewall:** só o IP do Echo, só este programa, só a placa de rede que o alcança, só as portas TCP 49877/49878 e UDP 1900.
+- **Firewall:** só o IP do Echo, só este programa, só a placa de rede que o alcança, só as portas TCP 38877/38878 e UDP 1900.
 - **O programa confere o IP de novo** e só escuta em IPv4, no endereço da rede local.
 - **IP preso ao MAC do Echo:** falsificar só o IP não basta para completar uma conexão.
 - **Sem privilégios de administrador**, instalado numa pasta que só administradores alteram.
@@ -124,7 +125,9 @@ liberam o Python ou o Node para qualquer origem são comuns e não dependem dest
 |---|---|
 | A Alexa não acha os aparelhos | Echo e PC na mesma rede (não na de visitas)? O IP do `config.json` ainda é o do Echo? Tente descobrir de novo e olhe o app, mesmo que ela diga que não achou |
 | Parou de responder | O IP do Echo mudou: corrija o `config.json` e rode o `instalar.ps1`. Se mudou o do PC, peça para descobrir de novo |
-| Um monitor não troca | DDC/CI ligado no menu dele? O número do `DISPLAY` mudou? Rode `listar` |
+| Parou depois de reiniciar, com "soquete" ou "permissões de acesso" no log | O Windows reservou a porta: `netsh int ipv4 show excludedportrange protocol=tcp`. As portas deste projeto ficam fora da faixa dinâmica padrão para evitar isso |
+| O app mostra "não responde" | Descubra de novo. Se continuar, apague os aparelhos no app, descubra e refaça a ação das rotinas |
+| Um monitor não troca | DDC/CI ligado no menu dele? Trocou o cabo de conector? Rode `listar` e confira o identificador |
 | Um monitor não volta | O outro PC está desligado ou suspenso? Sem sinal, alguns entram em standby e param de responder |
 | A Alexa diz "ok" e nada acontece | Ela confirma antes de a troca terminar. Veja `%LOCALAPPDATA%\AlexaMonitores\alexa.log` |
 

@@ -9,7 +9,7 @@
 
   // ligar = entrada do PC A; desligar = entrada do PC B (o que roda este programa)
   "monitores": [
-    { "display": "\\\\.\\DISPLAY1", "ligar": 17, "desligar": 15 },
-    { "display": "\\\\.\\DISPLAY2", "ligar": 17, "desligar": 15 }
+    { "display": "MODELO/UID_DA_TELA_1", "ligar": 17, "desligar": 15 },
+    { "display": "MODELO/UID_DA_TELA_2", "ligar": 17, "desligar": 15 }
   ]
 }

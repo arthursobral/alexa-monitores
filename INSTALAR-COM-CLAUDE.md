@@ -40,7 +40,10 @@ Sem SDK do .NET 8 ou mais novo, peça para a pessoa instalar pelo site oficial e
 .\publish\AlexaMonitores.exe listar | Out-Host
 ```
 
-Mostre uma tabela: tela, posição, entrada atual e entradas aceitas. A posição ajuda a pessoa a saber qual é qual.
+O começo de cada linha é o identificador (`MODELO/UIDn`), que vai no `config.json`. **Nunca use o número do DISPLAY:** o Windows
+renumera as telas ao reiniciar e o comando iria para o monitor errado. Linha com identificador vazio não pode ser usada.
+
+Mostre uma tabela: identificador, posição, entrada atual e entradas aceitas. A posição ajuda a pessoa a saber qual é qual.
 Se um monitor não responder, peça para ligar o DDC/CI no menu dele e tente de novo.
 
 ## Passo 4: testar a volta, um por vez
@@ -48,7 +51,7 @@ Se um monitor não responder, peça para ligar o DDC/CI no menu dele e tente de 
 Peça para deixar o outro PC **ligado e acordado**. Depois do "sim":
 
 ```powershell
-.\publish\AlexaMonitores.exe testar \\.\DISPLAY1 17 | Out-Host
+.\publish\AlexaMonitores.exe testar MODELO/UID 17 | Out-Host
 ```
 
 O comando leva de 18 a 75 segundos; dê tempo de sobra ao timeout e não o interrompa no meio.
@@ -78,8 +81,8 @@ Copie o `config.json` para `publish\` acrescentando `"serie": "AMTESTE"`, e rode
 $p = Start-Process .\publish\AlexaMonitores.exe -ArgumentList '--teste' -PassThru
 ```
 
-O modo `--teste` escuta só no próprio PC e simula as trocas. Em `http://localhost:49877/setup.xml` deve aparecer o `nome`, e em
-`http://localhost:49878/setup.xml` o `nomeAlternar`. Encerre com `Stop-Process -Id $p.Id` e apague o `publish\config.json`.
+O modo `--teste` escuta só no próprio PC e simula as trocas. Em `http://localhost:38877/setup.xml` deve aparecer o `nome`, e em
+`http://localhost:38878/setup.xml` o `nomeAlternar`. Encerre com `Stop-Process -Id $p.Id` e apague o `publish\config.json`.
 
 ## Passo 8: instalar
 
@@ -96,7 +99,7 @@ Depois confira **tudo** isto, sem administrador:
 Get-NetFirewallRule -DisplayName 'Alexa Monitores (WeMo)' | ForEach-Object { $_ | Get-NetFirewallAddressFilter; $_ | Get-NetFirewallPortFilter; $_ | Get-NetFirewallApplicationFilter; $_ | Get-NetFirewallInterfaceFilter }
 (Get-ScheduledTask 'Alexa Monitores (WeMo)').Principal.RunLevel
 Get-NetNeighbor -State Permanent -AddressFamily IPv4
-Get-NetTCPConnection -State Listen -LocalPort 49877, 49878
+Get-NetTCPConnection -State Listen -LocalPort 38877, 38878
 netstat -ano -p UDP | Select-String ':1900'
 ```
 
@@ -124,6 +127,8 @@ Get-Content "$env:LOCALAPPDATA\AlexaMonitores\alexa.log" -Encoding UTF8 -Tail 20
 Frase que "funcionou" mas não aparece no log está ligada a outro aparelho ou ação: corrija a rotina.
 
 ## Passo 10: encerrar
+
+Peça para a pessoa reiniciar o PC quando puder e testar de novo: é o que confirma que a instalação sobrevive.
 
 Resuma: o que foi instalado e onde, o que foi testado e o que não foi, os limites da seção **Segurança** do `README.md`, o que
 fazer se o IP do Echo mudar e como remover (`scripts\remover.ps1`).

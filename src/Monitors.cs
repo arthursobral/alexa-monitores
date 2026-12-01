@@ -3,7 +3,8 @@ using System.Text;
 
 namespace AlexaMonitores;
 
-/// Troca de entrada dos monitores via DDC/CI (VCP 0x60), identificando cada um pelo display do Windows.
+/// Troca de entrada dos monitores via DDC/CI (VCP 0x60), identificando cada um por modelo e conector
+/// ("ABC1234/UID256"). O número do DISPLAY não serve: o Windows renumera ao reiniciar.
 static class Monitors
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -14,6 +15,28 @@ static class Monitors
         public int cb; public int l, t, r, b, wl, wt, wr, wb; public uint f;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dev;
     }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DD
+    {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string desc;
+        public uint flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string key;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string dev, uint i, ref DD d, uint flags);
+
+    /// Nome estável da tela ("MODELO/UIDn"), tirado do caminho DISPLAY#MODELO#...UIDn#. Vazio se não der para saber.
+    static string StableId(string dev)
+    {
+        var d = new DD { cb = Marshal.SizeOf<DD>() };
+        if (!EnumDisplayDevices(dev, 0, ref d, 1)) return "";
+        var p = d.id.Split('#');
+        int u = p.Length > 2 ? p[2].LastIndexOf("UID", StringComparison.OrdinalIgnoreCase) : -1;
+        return u < 0 ? "" : $"{p[1]}/{p[2][u..]}";
+    }
+
     delegate bool EnumProc(IntPtr hMon, IntPtr hdc, IntPtr rc, IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, EnumProc cb, IntPtr data);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr h, ref MI mi);
@@ -34,7 +57,7 @@ static class Monitors
             EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hm, _, _, _) =>
             {
                 var mi = new MI { cb = Marshal.SizeOf<MI>() };
-                if (!GetMonitorInfo(hm, ref mi) || !string.Equals(mi.dev, dev, StringComparison.OrdinalIgnoreCase)) return true;
+                if (!GetMonitorInfo(hm, ref mi) || !string.Equals(StableId(mi.dev), dev, StringComparison.OrdinalIgnoreCase)) return true;
                 if (!GetNumberOfPhysicalMonitorsFromHMONITOR(hm, out var n) || n == 0) return true;
                 var arr = new PM[n];
                 if (GetPhysicalMonitorsFromHMONITOR(hm, n, arr)) { ok = f(arr[0].h); DestroyPhysicalMonitors(n, arr); }
@@ -52,7 +75,7 @@ static class Monitors
         EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (hm, _, _, _) =>
         {
             var mi = new MI { cb = Marshal.SizeOf<MI>() };
-            if (GetMonitorInfo(hm, ref mi)) devs.Add($"{mi.dev}|{mi.l},{mi.t}");
+            if (GetMonitorInfo(hm, ref mi)) devs.Add($"{StableId(mi.dev)}|{mi.l},{mi.t}");
             return true;
         }, IntPtr.Zero);
         return devs.Select(d =>

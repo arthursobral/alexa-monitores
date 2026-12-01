@@ -42,7 +42,7 @@ New-NetNeighbor -InterfaceAlias $placa -IPAddress "$ip" -LinkLayerAddress $mac -
 
 # Só este exe, só o IP do Echo, só esta placa, só estas portas
 $regra = @{ DisplayName = $nome; Direction = 'Inbound'; Action = 'Allow'; Profile = 'Any'; Program = $exe; RemoteAddress = "$ip"; InterfaceAlias = $placa }
-New-NetFirewallRule @regra -Protocol TCP -LocalPort 49877, 49878 | Out-Null
+New-NetFirewallRule @regra -Protocol TCP -LocalPort 38877, 38878 | Out-Null
 New-NetFirewallRule @regra -Protocol UDP -LocalPort 1900 | Out-Null
 
 $user = "$env:USERDOMAIN\$env:USERNAME"
