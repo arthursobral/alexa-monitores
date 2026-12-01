@@ -1,0 +1,15 @@
+{
+  // Copie para config.json (que o git ignora) e preencha. Veja o README.
+  "echoIp": "IP_DO_ECHO",
+  "echoMac": "MAC_DO_ECHO",
+
+  // Nomes que aparecem no app Alexa
+  "nome": "Monitores",
+  "nomeAlternar": "Alternar telas",
+
+  // ligar = entrada do PC A; desligar = entrada do PC B (o que roda este programa)
+  "monitores": [
+    { "display": "\\\\.\\DISPLAY1", "ligar": 17, "desligar": 15 },
+    { "display": "\\\\.\\DISPLAY2", "ligar": 17, "desligar": 15 }
+  ]
+}

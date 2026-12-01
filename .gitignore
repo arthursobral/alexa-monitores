@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+*.log
+*.pdb
+*.user
+.vs/
+.claude/
+
+# Tem o IP e o MAC do seu Echo: nunca publique
+config.json
